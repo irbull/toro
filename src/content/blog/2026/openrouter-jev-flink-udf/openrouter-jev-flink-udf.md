@@ -24,7 +24,7 @@ Every proposed action lands in a Kafka topic, and a Flink query scores each one 
 
 ## A User Defined Function
 
-Jev isn't a chat model. Using the OpenRouter API, it lives at `https://openrouter.ai/api/alpha/decisions` and takes its own request shape:
+Jev isn't a chat model. Using the OpenRouter API, it's reachable at `https://openrouter.ai/api/alpha/decisions` and takes its own request shape:
 
 ```json
 {
@@ -231,15 +231,6 @@ Our example uses a standard `pom.xml`:
 - Compile for Java 11 (`maven.compiler.release` = 11). Confluent Cloud UDFs support 11 through 21, and this works on a newer JDK.
 - `flink-table-api-java` 2.1.0 with `provided` scope. Flink is already there at runtime; don't package it.
 - `maven-shade-plugin` to produce one JAR, with the signature files (`META-INF/*.SF`, `*.DSA`, `*.RSA`) excluded.
-
-I also wrote four offline tests against a local `com.sun.net.httpserver` that fakes the decisions endpoint:
-
-- a good response returns the score, and the request has the right shape and auth header,
-- an HTTP 400 returns `NULL`,
-- an unparseable body returns `NULL`,
-- a `NULL` input returns `NULL`.
-
-There's a fifth test that calls the real API (about $0.00002), but it only runs when `OPENROUTER_API_KEY` is set.
 
 ```bash
 mvn clean package
