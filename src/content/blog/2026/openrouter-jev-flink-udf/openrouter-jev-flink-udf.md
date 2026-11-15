@@ -12,7 +12,7 @@ tags:
 description: "How to integrate Jev Decision Model into Confluent Cloud Flink SQL with a REST connection."
 ---
 
-I've recently started a new role in Confluent Intelligence on the Stream Processing and Analytics Team. Our goal is to bring AI and ML models to Stream Processing and Analytics. We support a number of models out of the box, including models for forecasting, anomaly detection, and sentiment classification. We also support Large Language Models through the `AI_COMPLETE` API.
+I've recently started a new role in Confluent Intelligence on the Stream Processing and Analytics Team. Our goal is to bring AI and ML models to real-time data streams. We support a number of models out of the box, including models for forecasting, anomaly detection, and sentiment classification. We also support Large Language Models through the `AI_COMPLETE` API.
 
 But there are plenty of useful AI APIs that don't speak the chat-completions protocol. This post shows how to call one of them, TypeSafe's Jev "decisions" model served by OpenRouter, from Confluent Cloud Flink SQL with a REST connection and a small Java UDF. Jev is a model from TypeSafe AI that doesn't generate text. You give it some context and a question, and it returns a decision with a probability in a few hundred milliseconds.
 
