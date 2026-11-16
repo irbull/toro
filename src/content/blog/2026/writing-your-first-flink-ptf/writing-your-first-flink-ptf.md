@@ -54,7 +54,7 @@ FROM articles;
 | 50  | acme      | 93     | 10:00:25   | `[[0.012, -0.044, ...], ... ×50]` |
 | 51  | acme      | 61     | 10:00:26   | NULL                              |
 
-This works and it makes the right number of requests, but forty-nine articles in each batch go out with no embedding and every 50th row needs custom logic to unpack the result. Instead of `NULL`, you could repeat the last list on every row until the next call to make the parsing easier, but the data shape is a mess. (That's what ours did, and it's no easier to read.) We built exactly this for the time-series model, and then took it out. You can't fix it inside the aggregate, because the problem is the shape: one row in, one row out. We want 49 rows in, nothing out, one request, then fifty rows out, each with its own embedding.
+This works and it makes the right number of requests, but forty-nine articles in each batch go out with no embedding and every 50th row needs custom logic to unpack the result. Instead of `NULL`, you could repeat the last list on every row until the next call to make the parsing easier, but the data shape is a mess. (That's what ours did, and it's no easier to read.) We built exactly this for the time-series model, and then took it out. You can't fix it inside the aggregate, because the problem is the shape: one row in, one row out. We want fifty rows in, nothing out, one request, then fifty rows out, each with its own embedding.
 
 ## So What is a Process Table Function (PTF)?
 
@@ -96,11 +96,17 @@ One thing to think about: _batches are per key_. A big tenant fills a batch of f
 
 ## The Lifecycle
 
-A **watermark** is Flink saying _"I don't expect any more rows older than this."_ Our watermark trails the latest timestamp by five seconds. Once the watermark passes, no earlier events are expected, so that event is safe to put in a batch.
+A **watermark** is Flink saying _"I don't expect any more rows older than this."_ Our watermark trails the latest timestamp by five seconds. Once the watermark passes an event's timestamp, we treat that event as safe to send. Earlier events can still arrive, but they're considered late.
 
-A **timer** fires when the watermark passes the time you gave it. We use timers to send a batch once it's full, and to make sure a slow tenant isn't left waiting forever.
+A **timer** tells Flink when to call our function again. We're using event-time timers, which means they fire when the watermark reaches a particular timestamp, not when that much time has passed on the wall clock. The timer is what keeps a slow tenant's buffer from waiting forever: if it never fills, the timer sends it anyway.
+
+The TL;DR: the watermark tells us how far we've progressed through event time, and the timer tells Flink when to wake us up.
 
 ![Lifecycle](./attachments/lifecycle.png)
+
+For example, when the first article arrives at `10:00:00`, we put it in the buffer and set a timer for `10:00:30`. If fifty articles arrive before then, we move the timer earlier so we can send a full buffer. Otherwise, we wait until the watermark reaches `10:00:30` and send whatever is ready.
+
+There's one catch: our thirty-second wait is measured in event time, not wall-clock time. A quiet tenant is fine, because the watermark is shared across tenants, and the busy ones keep it moving. But if the whole stream goes quiet, the watermark stops, and no timer fires until rows start arriving again.
 
 Here is how we actually built our PTF:
 
@@ -143,7 +149,7 @@ public class EmbedInBatches extends ProcessTableFunction<Row> {
 
 `Embedder` is your embedding provider's client; it isn't part of Flink. It takes a list of strings and returns one vector per string, in order: `List<float[]> embed(List<String> texts)`.
 
-The class-level `@DataTypeHint` is what we emit; Flink adds the `PARTITION BY` column in front and `rowtime` at the end. `SET_SEMANTIC_TABLE` is what gives us state and timers, and `REQUIRE_ON_TIME` makes the query fail if there's no event time. Each `@StateHint` parameter is state that Flink loads before each call and saves after. `onTimer` takes the same state, in the same order.
+The class-level `@DataTypeHint` is what we emit; Flink adds the `PARTITION BY` column in front and `rowtime` at the end. `SET_SEMANTIC_TABLE` is what gives us state and timers, and `REQUIRE_ON_TIME` makes the query fail if there's no event time. Each `@StateHint` parameter is state that Flink keeps per tenant and saves in checkpoints; step 2 covers how each kind is read and written. `onTimer` takes the same state, in the same order.
 
 ## Step 2: State
 
@@ -201,16 +207,11 @@ public void eval(
 }
 ```
 
-`eval` never emits anything.
+The first article into an empty buffer sets a timer for its timestamp plus `MAX_WAIT` (30 seconds). If the buffer reaches fifty articles before then, we move the timer earlier, to the timestamp of the article that filled it.
 
-We drop late edits (step 5), then buffer this edit unless a newer one for the same article is already waiting. Edits can arrive out of order, and the older one should never win.
+We don't send the buffer immediately when it fills, because an older edit could still be on its way. We wait for the watermark to reach the timer's timestamp before checking what can be sent.
 
-The watermark and the timer do different jobs here. The passing of the watermark determines that it is safe to send and event (an edit only goes out once the watermark has passed it). The timer decides _when_ to check. We want to send events in two cases:
-
-- **A batch is full.** When the 50th article arrives, we set the timer for that article's time. We don't send right away, because an older edit could still be on its way. Once the watermark reaches the 50th article's time, all fifty are safe.
-- **A batch has waited too long.** The first article into an empty buffer sets the timer for its time plus `MAX_WAIT`. This handles slow streams, so we're not waiting forever.
-
-The timer is named, so each tenant has only one. Registering a named timer again _replaces_ it, so we only ever move it earlier. When rows arrive in order, that means the timer is set twice per batch: once by the first article and once by the fiftieth. An out-of-order edit can pull it earlier than it needs to be. That's fine; `onTimer` works out exactly when to wake up next.
+The timer is named, so each tenant has only one. Registering it again replaces the previous timer. We only move it earlier in `eval`; `onTimer` determines when to wake up next.
 
 ## Step 4: onTimer
 
@@ -283,7 +284,9 @@ private void embedAndEmit(List<Waiting> batch, MapView<String, Row> pending) thr
 
 The rest of `onTimer` works out what gets buffered together. A `MapView` has no order, so we read everything waiting and sort it. The events the watermark has passed are safe. We send every full batch of those. Safe leftovers wait for more, unless the oldest has waited `MAX_WAIT`, in which case they go as a smaller batch.
 
-Then we set the timer the same way `eval` does, because now we can see every waiting article: the time of the article that completes the next batch, or the oldest article's deadline, whichever comes first. If nothing is waiting, we clear it. So the timer goes off about once per batch, not once per article.
+Some articles might still be waiting after we send a buffer. Rather than setting a timer for every article, we calculate the next time there might be something to send: either when we have fifty safe articles, or when the oldest remaining article reaches its deadline. We register one timer for whichever comes first.
+
+If nothing is waiting, we clear the timer. So under normal conditions, the timer fires about once per buffer, not once per article.
 
 A few things I learned here:
 

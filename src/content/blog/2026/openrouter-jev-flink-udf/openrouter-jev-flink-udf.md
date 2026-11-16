@@ -1,6 +1,6 @@
 ---
 author: "Ian Bull"
-pubDatetime: 2026-11-12
+pubDatetime: 2026-11-14
 title: Calling a Decision Model from Flink SQL with a UDF
 postSlug: openrouter-jev-flink-udf
 featured: false
