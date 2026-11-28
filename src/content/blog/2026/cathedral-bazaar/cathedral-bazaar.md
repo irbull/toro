@@ -40,7 +40,7 @@ _I agree with the statement, I'm just not sure it tells us what people think it 
 
 Raymond described two fundamentally different approaches to software development.
 
-The cathedral represented a carefully coordinated development process. Software was constructed with considerable care, craft and deliberation by individuals or small groups working in isolation, with infrequent releases.
+The cathedral represented a carefully coordinated development process. Software was constructed with considerable care, craft and conviction by individuals or small groups working in isolation, with infrequent releases.
 
 The bazaar represented the seemingly chaotic world of Linux development. People contributed independently, software was released frequently, and the system evolved through continuous feedback.
 
