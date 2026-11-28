@@ -15,11 +15,11 @@ description: "Rethinking what it means to be responsible for the software we shi
 
 _Rethinking what it means to be responsible for the software we ship._
 
-Almost 30 years ago, Eric Raymond wrote [The Cathedral and the Bazaar](https://www.catb.org/esr/writings/cathedral-bazaar/), an essay that challenged many of our assumptions about how software could be built.
+Almost 30 years ago, Eric Raymond wrote [The Cathedral and the Bazaar](https://www.amazon.ca/s?k=cathedral+and+the+bazaar&gad_source=1&hvadid=788534047107&hvcampaign=1682499573&hvdev=c&hvexpln=0&hvlocphy=9001591&hvnetw=g&hvocijid=6421721694206109909--&hvqmt=e&hvrand=6421721694206109909&hvtargid=kwd-299011583245&hydadcr=16079_13869059&mcid=1a4c8ae2307f3183b080fecdd26e524c&tag=googcana-20&ref=pd_sl_236bhbodx2_e), an essay that challenged many of our assumptions about how software could be built.
 
 At the time, the idea that a loosely coordinated group of people on the Internet could produce serious software was still controversial. Open-source software (OSS) was seen as something for hackers and hobbyists. It was fine for personal projects, but _"real software"_ required _"Real Programmers"_.
 
-In 2003, Microsoft's Steve Ballmer questioned the trustworthiness of open-source software. The article was titled [Ballmer: Open Source is Not Trustworthy](https://mcpmag.com/articles/2003/10/22/ballmer-open-source-is-not-trustworthy.aspx).
+In 2003, Microsoft's Steve Ballmer questioned the [trustworthiness of open-source software](https://mcpmag.com/articles/2003/10/22/ballmer-open-source-is-not-trustworthy.aspx).
 
 Today, much of the world's most critical infrastructure runs on OSS.
 
@@ -27,9 +27,9 @@ I wonder if we're having the same conversation again.
 
 Over the past two years, I've heard remarkably similar arguments about AI-driven development:
 
-- AI is great for weekend projects, but I wouldn't use it to build production software,
-- I wouldn't trust code unless I've read every line of it,
-- I'll spend more time reviewing the generated code than writing it myself,
+- AI is great for weekend projects, but I wouldn't use it to build production software.
+- I wouldn't trust code unless I've read every line of it.
+- I'll spend more time reviewing the generated code than writing it myself.
 - You are ultimately responsible for the software you ship.
 
 It's that last statement that I find particularly interesting. I've heard it repeated over and over again, often as a justification for why our software engineering practices shouldn't change all that much.
@@ -40,7 +40,7 @@ _I agree with the statement, I'm just not sure it tells us what people think it 
 
 Raymond described two fundamentally different approaches to software development.
 
-The cathedral represented a carefully coordinated development process. Software was constructed with considerable care and deliberation by individuals or small groups working in isolation, with infrequent releases.
+The cathedral represented a carefully coordinated development process. Software was constructed with considerable care, craft and deliberation by individuals or small groups working in isolation, with infrequent releases.
 
 The bazaar represented the seemingly chaotic world of Linux development. People contributed independently, software was released frequently, and the system evolved through continuous feedback.
 
@@ -110,11 +110,11 @@ I've spent a considerable amount of my career in discussions about how a feature
 
 Historically, we had good reasons for having those discussions as implementing the feature was expensive, and changing it afterwards was often even more expensive. But if the cost of implementing and changing the feature decreases, the relative value of getting feedback increases.
 
-There is a cost associated with shipping a bug, but there is also a cost associated with delaying a release. _And there's an even larger cost associated with building the wrong thing, particularly well._
+There is a cost associated with shipping a bug, but there is also a cost associated with delaying a release. _And there's an even larger cost associated with building the wrong thing._
 
 For some changes, the responsible thing to do is spend another week verifying the implementation. For others, it's to get the software in front of people, observe how they use it, and be prepared to make changes.
 
-I don't think we should treat these situations the same.
+I don't think we should paint every change with the same brush.
 
 ## Moving the Cathedral
 
@@ -146,7 +146,7 @@ Today, that would be an extraordinary position.
 
 The software I build depends on operating systems, compilers, databases, networking libraries, container runtimes, and hundreds of other pieces.
 
-_Hot Take:_ I haven't read every line of any of them.
+_Hot Take:_ I haven't read every line of Open-Source Software I've shipped.
 
 Yet I'm responsible for the systems I build.
 
