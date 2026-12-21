@@ -4,6 +4,7 @@ pubDatetime: 2026-11-15
 title: What We Learned Building Our First Flink PTF
 postSlug: writing-your-first-flink-ptf
 featured: false
+draft: true
 tags:
  - Flink
  - Java
